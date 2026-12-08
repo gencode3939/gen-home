@@ -57,7 +57,21 @@ jobs:
           npm run android:sync
 
       - name: Assemble debug APK
-        run: gradle --no-daemon :app:assembleDebug
+        id: assemble
+        shell: bash
+        run: |
+          set +e
+          gradle --no-daemon :app:assembleDebug > build-output.log 2>&1
+          result=$?
+          cat build-output.log
+          if [ "$result" -ne 0 ]; then
+            echo '### Android build failure details' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 120 build-output.log >> "$GITHUB_STEP_SUMMARY"
+            tail -n 80 build-output.log | while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error title=Gradle diagnostic::$line"
+            done
+          fi
+          exit "$result"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
