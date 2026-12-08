@@ -19,7 +19,7 @@ A GitHub Actions workflow (`.github/workflows/android-apk.yml`) builds the debug
 
 ### Implemented native foundation
 
-- One adaptive WebView surface packaged in a native Kotlin Android Activity, with separate large-screen and compact layouts.
+- One adaptive WebView surface packaged in a native Kotlin Android Activity, with separate large-screen and compact layouts. Bundled Vite modules are served through AndroidX `WebViewAssetLoader` at a secure virtual HTTPS origin (not `file://`), so ES-module scripts and styles load correctly in WebView.
 - Android `MAIN`, `LAUNCHER`, `LEANBACK_LAUNCHER`, and `HOME` intent categories so users can select Gen Home as the Android TV Home app through Android's own chooser/settings. It does **not** silently replace the system launcher.
 - Installed-app discovery limited to launchable app intents and launching through Android intents (no broad `QUERY_ALL_PACKAGES` permission).
 - User-initiated folder selection using `ACTION_OPEN_DOCUMENT_TREE`; persisted SAF read permission rather than broad storage access.

@@ -10,6 +10,8 @@ import android.os.Bundle
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceResponse
+import androidx.webkit.WebViewAssetLoader
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -18,6 +20,11 @@ import org.json.JSONObject
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
+    private val assetLoader by lazy {
+        WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+    }
     private val prefs by lazy { getSharedPreferences("gen_home", MODE_PRIVATE) }
     private val homeAssistant by lazy { HomeAssistantClient(this) }
     private val mediaClient by lazy { MediaServerClient(this) }
@@ -33,23 +40,32 @@ class MainActivity : Activity() {
             setBackgroundColor(android.graphics.Color.rgb(10, 12, 18))
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
-            settings.allowFileAccess = true
+            settings.allowFileAccess = false
             settings.allowContentAccess = false
             settings.setSupportMultipleWindows(false)
             settings.javaScriptCanOpenWindowsAutomatically = false
             isFocusable = true
             isFocusableInTouchMode = true
             addJavascriptInterface(GenHomeBridge(), "GenHome")
-            webChromeClient = WebChromeClient()
-            webViewClient = object : WebViewClient() {
-                override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean = !(url?.startsWith("file:///android_asset/") ?: false)
-                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = !(request?.url?.toString()?.startsWith("file:///android_asset/") ?: false)
-                override fun onPageFinished(view: WebView?, url: String?) {
-                    view?.evaluateJavascript("window.dispatchEvent(new Event('genhome:native-ready'))", null)
-                    if (formFactor() == "tv") view?.evaluateJavascript("setTimeout(()=>document.querySelector('.tv-action-card')?.focus({preventScroll:true}),600)", null)
+            webChromeClient = object : WebChromeClient() {
+                override fun onConsoleMessage(message: android.webkit.ConsoleMessage): Boolean {
+                    android.util.Log.e("GenHomeWeb", "${message.message()} (${message.sourceId()}:${message.lineNumber()})")
+                    return true
                 }
             }
-            loadUrl("file:///android_asset/index.html")
+            webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                    return request?.url?.let { assetLoader.shouldInterceptRequest(it) }
+                        ?: super.shouldInterceptRequest(view, request)
+                }
+                override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean = !(url?.startsWith(APP_ASSET_BASE) ?: false)
+                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = !(request?.url?.toString()?.startsWith(APP_ASSET_BASE) ?: false)
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    view?.evaluateJavascript("window.dispatchEvent(new Event('genhome:native-ready'))", null)
+                    if (formFactor() == "tv") view?.evaluateJavascript("setTimeout(()=>document.querySelector('.tv-home-app, .tv-dock button')?.focus({preventScroll:true}),600)", null)
+                }
+            }
+            loadUrl(APP_START_URL)
         }
         setContentView(webView)
         if (intent?.data?.scheme == "genhome") webView.postDelayed({ webView.evaluateJavascript("window.dispatchEvent(new Event('genhome:pair-incoming'))", null) }, 900)
@@ -80,6 +96,11 @@ class MainActivity : Activity() {
             webView.destroy()
         }
         super.onDestroy()
+    }
+
+    companion object {
+        private const val APP_ASSET_BASE = "https://appassets.androidplatform.net/assets/"
+        private const val APP_START_URL = "https://appassets.androidplatform.net/assets/index.html"
     }
 
     private fun formFactor(): String {
