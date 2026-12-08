@@ -1,0 +1,16 @@
+# Node / web preview
+node_modules/
+dist/
+
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+
+# Artifacts
+*.apk
+*.aab
+*.jks
+*.keystore
