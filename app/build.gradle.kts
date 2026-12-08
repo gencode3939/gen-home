@@ -1,0 +1,25 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+dependencies {
+    implementation("androidx.media3:media3-exoplayer:1.6.1")
+    implementation("androidx.media3:media3-ui:1.6.1")
+}
+
+android {
+    namespace = "dev.genhome"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "dev.genhome"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+    buildTypes {
+        release { isMinifyEnabled = false }
+    }
+}
