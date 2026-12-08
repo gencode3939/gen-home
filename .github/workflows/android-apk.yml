@@ -57,7 +57,21 @@ jobs:
           npm run android:sync
 
       - name: Assemble debug APK
-        run: gradle --no-daemon :app:assembleDebug
+        id: assemble
+        shell: bash
+        run: |
+          set +e
+          gradle --no-daemon :app:assembleDebug > build-output.log 2>&1
+          result=$?
+          cat build-output.log
+          if [ "$result" -ne 0 ]; then
+            echo '### Android build failure details' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 120 build-output.log >> "$GITHUB_STEP_SUMMARY"
+            grep -E '(^e: | error:|What went wrong:|Execution failed for task|Could not resolve|Could not find|Unresolved reference|Type mismatch|Expecting )' build-output.log | tail -n 25 | while IFS= read -r line; do
+              echo "::error title=Android build::$line"
+            done
+          fi
+          exit "$result"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
